@@ -1,0 +1,30 @@
+# Downloaded data
+downloads/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.env
+venv/
+.venv/
+*.egg-info/
+dist/
+build/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+data_handler_v*.py 
+class_digital_data_v*.py 
+streamlit_app_v*.py 
+data/
+COMMIT_PLAN.md
