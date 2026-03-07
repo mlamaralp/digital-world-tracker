@@ -81,6 +81,19 @@ def _parse_owid(path: str) -> pd.DataFrame:
     return df[["country_owid", "code", "year", "value"]].dropna(subset=["value"])
 
 
+def _get_latest_year(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Keeps only the most recent non-null year per country.
+    Rather than filtering to a single global year, this maximises coverage
+    since different countries report to different schedules.
+    """
+    return (
+        df.sort_values("year", ascending=False)
+        .drop_duplicates(subset=["code"], keep="first")
+        .copy()
+    )
+
+
 def merge_datasets(downloaded_files: dict) -> dict:
     """
     Merges each OWID CSV with the Natural Earth world map.
@@ -93,6 +106,7 @@ def merge_datasets(downloaded_files: dict) -> dict:
     for name, label in INDICATOR_LABELS.items():
         df = _parse_owid(downloaded_files[name])
         df["indicator_label"] = label
+        df = _get_latest_year(df).rename(columns={"year": "latest_year"})
         gdf = world.merge(df, left_on="iso_a3", right_on="code", how="left")
         merged[name] = gdf
     return merged
