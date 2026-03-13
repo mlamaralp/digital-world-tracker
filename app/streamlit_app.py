@@ -3,6 +3,7 @@ import os
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 import streamlit as st
+import matplotlib.pyplot as plt
 from app.class_digital_data import DigitalData
 from app.data_handler import INDICATOR_LABELS
 
@@ -33,7 +34,35 @@ if page == "World Map":
     )
     st.markdown("---")
     st.subheader("World Map")
-    st.markdown("Select an indicator to explore.")
+    st.markdown(
+        "Choropleth map of the selected indicator using the most recent available value per country. "
+        "Grey countries have no data reported."
+    )
+
+    selected_label = st.selectbox("Select an indicator", INDICATOR_OPTIONS)
+    selected_key = KEY_BY_LABEL[selected_label]
+    gdf = data.latest_maps[selected_key]
+
+    fig, ax = plt.subplots(1, 1, figsize=(14, 6))
+    gdf_valid = gdf.dropna(subset=["value"])
+    gdf_missing = gdf[gdf["value"].isna()]
+    vmin = gdf_valid["value"].quantile(0.02) if not gdf_valid.empty else 0
+    vmax = gdf_valid["value"].quantile(0.98) if not gdf_valid.empty else 1
+    gdf_valid.plot(
+        column="value", ax=ax, cmap="YlOrRd", vmin=vmin, vmax=vmax,
+        legend=True,
+        legend_kwds={"label": selected_label, "orientation": "horizontal", "shrink": 0.5, "pad": 0.02},
+        edgecolor="#cccccc", linewidth=0.3,
+    )
+    gdf_missing.plot(ax=ax, color="#e0e0e0", edgecolor="#cccccc", linewidth=0.3)
+    ax.set_axis_off()
+    st.pyplot(fig)
+    plt.close(fig)
+
+    n_valid = gdf["value"].notna().sum()
+    year_vals = gdf["latest_year"].dropna()
+    year_info = f"{int(year_vals.min())}-{int(year_vals.max())}" if not year_vals.empty else "N/A"
+    st.caption(f"{n_valid} of {len(gdf)} countries have data. Latest year range: {year_info}.")
 
 elif page == "Country Comparison":
     st.title("Country Comparison")
