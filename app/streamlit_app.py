@@ -62,7 +62,18 @@ if page == "World Map":
     n_valid = gdf["value"].notna().sum()
     year_vals = gdf["latest_year"].dropna()
     year_info = f"{int(year_vals.min())}-{int(year_vals.max())}" if not year_vals.empty else "N/A"
-    st.caption(f"{n_valid} of {len(gdf)} countries have data. Latest year range: {year_info}.")
+    st.caption(f"{n_valid} of {{len(gdf)}} countries have data. Latest year range: {year_info}.")
+
+    st.subheader("Rankings")
+    col1, col2 = st.columns(2)
+    df_rank = gdf[["country", "value", "latest_year"]].dropna().sort_values("value", ascending=False).reset_index(drop=True)
+    df_rank.index += 1
+    with col1:
+        st.markdown("**Top 15**")
+        st.dataframe(df_rank.head(15).rename(columns={"country": "Country", "value": selected_label, "latest_year": "Year"}), use_container_width=True)
+    with col2:
+        st.markdown("**Bottom 15**")
+        st.dataframe(df_rank.tail(15).sort_values("value").reset_index(drop=True).rename(columns={"country": "Country", "value": selected_label, "latest_year": "Year"}), use_container_width=True)
 
 elif page == "Country Comparison":
     st.title("Country Comparison")
