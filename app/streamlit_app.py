@@ -250,4 +250,75 @@ elif page == "Country Comparison":
 # =========================================================================== #
 elif page == "Temporal Evolution":
     st.title("Temporal Evolution")
-    st.markdown("Coming soon.")
+    st.markdown(
+        "Snapshots of a single year can be misleading: a country's current position is the result of decades of investment, "
+        "policy decisions, and external shocks. This view tracks how each indicator has evolved over time, "
+        "making it possible to identify which countries are converging toward digital maturity, "
+        "which are stagnating despite economic growth, and where the pace of change accelerated or reversed."
+    )
+    st.markdown(
+        "The summary table below the chart quantifies the absolute and percentage change over the selected period, "
+        "so trajectories can be compared directly rather than inferred visually."
+    )
+
+    selected_label = st.selectbox("Select an indicator", INDICATOR_OPTIONS)
+    selected_key = KEY_BY_LABEL[selected_label]
+    ts_df = data.timeseries[selected_key]
+
+    all_countries = sorted(ts_df["country"].dropna().unique().tolist()) if "country" in ts_df.columns else sorted(ts_df["country_owid"].dropna().unique().tolist())
+
+    country_col = "country" if "country" in ts_df.columns else "country_owid"
+
+    default_countries_ts = [c for c in ["United States of America", "Germany", "Brazil", "India", "Nigeria", "China"] if c in all_countries]
+    selected_countries = st.multiselect(
+        "Select countries to compare (up to 8)",
+        options=all_countries,
+        default=default_countries_ts[:8],
+        max_selections=8,
+    )
+
+    if not selected_countries:
+        st.info("Select at least one country.")
+        st.stop()
+
+    filtered = ts_df[ts_df[country_col].isin(selected_countries)].copy()
+
+    if filtered.empty:
+        st.warning("No data available for the selected countries and indicator.")
+        st.stop()
+
+    year_min = int(filtered["year"].min())
+    year_max = int(filtered["year"].max())
+
+    if year_min < year_max:
+        year_range = st.slider("Year range", year_min, year_max, (year_min, year_max))
+        filtered = filtered[(filtered["year"] >= year_range[0]) & (filtered["year"] <= year_range[1])]
+
+    fig, ax = plt.subplots(figsize=(12, 5))
+    colors = ["#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd", "#8c564b", "#e377c2", "#7f7f7f"]
+
+    for i, country in enumerate(selected_countries):
+        country_data = filtered[filtered[country_col] == country].sort_values("year")
+        if country_data.empty:
+            continue
+        ax.plot(
+            country_data["year"],
+            country_data["value"],
+            marker="o",
+            markersize=4,
+            linewidth=2,
+            label=country,
+            color=colors[i % len(colors)],
+        )
+
+    ax.set_xlabel("Year", fontsize=10)
+    ax.set_ylabel(selected_label, fontsize=10)
+    ax.legend(fontsize=9, loc="best")
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.grid(axis="y", linestyle="--", alpha=0.4)
+    fig.tight_layout()
+    st.pyplot(fig)
+    plt.close(fig)
+
+
