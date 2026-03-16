@@ -321,4 +321,32 @@ elif page == "Temporal Evolution":
     st.pyplot(fig)
     plt.close(fig)
 
+    # Summary table: first year, last year, change
+    st.subheader("Change over selected period")
+    summary_rows = []
+    for country in selected_countries:
+        cd = filtered[filtered[country_col] == country].sort_values("year").dropna(subset=["value"])
+        if len(cd) < 2:
+            continue
+        first_val = cd.iloc[0]["value"]
+        last_val = cd.iloc[-1]["value"]
+        first_year = int(cd.iloc[0]["year"])
+        last_year = int(cd.iloc[-1]["year"])
+        change = last_val - first_val
+        # Only show % change when the starting value is meaningful (above 1)
+        if first_val > 1:
+            pct_change = round(change / first_val * 100, 1)
+        else:
+            pct_change = "N/A"
+        summary_rows.append({
+            "Country": country,
+            "First year": first_year,
+            "Last year": last_year,
+            "First value": round(first_val, 2),
+            "Last value": round(last_val, 2),
+            "Absolute change": round(change, 2),
+            "% change": pct_change,
+        })
 
+    if summary_rows:
+        st.dataframe(pd.DataFrame(summary_rows).set_index("Country"), use_container_width=True)
